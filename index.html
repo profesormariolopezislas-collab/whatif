@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>What If? Game</title>
+    <!-- Font -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #111827;
+            color: #E5E7EB;
+        }
+
+        .card {
+            transition: transform 0.5s ease-in-out, box-shadow 0.3s ease-in-out;
+            cursor: pointer;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.8s ease-out forwards;
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-30px); }
+            60% { transform: translateY(-15px); }
+        }
+
+        .bounce-animation {
+            animation: bounce 2s infinite;
+        }
+
+        /* Modal for alerts */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 100;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background-color: #1f2937;
+            padding: 24px;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100 flex items-center justify-center min-h-screen p-4">
+
+    <!-- Main Container -->
+    <div id="game-container" class="bg-gray-800 p-8 rounded-3xl shadow-2xl max-w-4xl w-full text-center fade-in">
+        
+        <!-- Welcome Screen -->
+        <div id="welcome-screen" class="space-y-6">
+            <h1 class="text-6xl font-extrabold text-blue-400 drop-shadow-lg">WHAT IF?</h1>
+            <p class="text-lg text-gray-400">by Teacher Mario López</p>
+            <div class="mt-8">
+                <label for="player-count" class="block text-xl font-semibold mb-2 text-gray-300">How many players (including the one who asks the question)?</label>
+                <input type="number" id="player-count" min="2" value="2" class="w-24 text-center bg-gray-700 rounded-lg p-2 text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+            <button onclick="setupPlayers()" class="mt-6 px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-full shadow-lg transition duration-300 transform hover:scale-105">
+                Next
+            </button>
+        </div>
+
+        <!-- Player Names Screen -->
+        <div id="player-names-screen" class="hidden">
+            <h2 class="text-4xl font-bold mb-6 text-blue-400">Enter Player Names</h2>
+            <div id="names-input-container" class="space-y-4">
+                <!-- Inputs will be dynamically generated here -->
+            </div>
+            <button onclick="startGame()" class="mt-6 px-8 py-3 bg-green-600 hover:bg-green-700 text-white font-bold rounded-full shadow-lg transition duration-300 transform hover:scale-105">
+                Start Game
+            </button>
+        </div>
+
+        <!-- Game Screen -->
+        <div id="game-screen" class="hidden">
+            <h2 class="text-4xl font-bold mb-6 text-blue-400">Round <span id="round-number">1</span></h2>
+            <p id="asker-message" class="text-xl font-medium mb-4 text-gray-300">
+                <span id="asker-name" class="font-bold text-blue-300"></span> is asking the question this round.
+            </p>
+
+            <!-- Prompt Card Section -->
+            <div class="mb-8">
+                <p class="text-lg text-gray-400 mb-2">Prompt Card:</p>
+                <div id="prompt-card" class="bg-gradient-to-br from-purple-600 to-purple-800 p-8 rounded-3xl shadow-xl card min-h-[150px] flex flex-col items-center justify-center text-center">
+                    <div id="prompt-image" class="w-full h-auto max-h-48 flex items-center justify-center mb-4">
+                        <!-- SVG icons will be dynamically inserted here -->
+                    </div>
+                    <p id="prompt-text" class="text-xl font-semibold text-white">Loading...</p>
+                </div>
+            </div>
+
+            <!-- Topic Cards Section -->
+            <div id="topic-cards-container" class="mt-6 grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+                <!-- Cards will be injected here by JavaScript -->
+            </div>
+
+            <!-- Winner Selection Section -->
+            <div id="winner-selection-container" class="mt-8 hidden space-y-4 fade-in">
+                <h3 class="text-2xl font-bold text-green-400">Select the winner for this round:</h3>
+                <select id="winner-select" class="w-full max-w-sm mx-auto bg-gray-700 rounded-lg p-2 text-gray-100 focus:outline-none focus:ring-2 focus:ring-green-500">
+                    <!-- Options will be dynamically added here -->
+                </select>
+                <button onclick="confirmWinner()" class="px-6 py-3 bg-green-600 hover:bg-green-700 text-white font-bold rounded-full shadow-lg transition duration-300 transform hover:scale-105 w-full sm:w-auto">
+                    Confirm Winner
+                </button>
+            </div>
+
+            <!-- Game Control Buttons -->
+            <div id="game-controls" class="mt-8 flex flex-col sm:flex-row items-center justify-center space-y-4 sm:space-y-0 sm:space-x-4">
+                <button id="end-round-button" onclick="handleEndRound()" class="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-full shadow-lg transition duration-300 transform hover:scale-105 w-full sm:w-auto">
+                    End Round
+                </button>
+                <button onclick="endGame()" class="px-6 py-3 bg-red-600 hover:bg-red-700 text-white font-bold rounded-full shadow-lg transition duration-300 transform hover:scale-105 w-full sm:w-auto">
+                    End Game
+                </button>
+            </div>
+
+            <!-- Player Scores Section -->
+            <div id="scores-container" class="mt-8 space-y-2 text-left">
+                <h3 class="text-2xl font-bold text-yellow-400">Scores</h3>
+                <div id="scores-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <!-- Scores will be dynamically updated here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div id="end-screen" class="hidden space-y-6">
+            <h1 id="end-title" class="text-6xl font-extrabold text-blue-400 drop-shadow-lg"></h1>
+            <p id="end-message" class="text-lg text-gray-400"></p>
+            <button onclick="location.reload()" class="mt-6 px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-full shadow-lg transition duration-300 transform hover:scale-105">
+                Play Again
+            </button>
+        </div>
+
+    </div>
+
+    <!-- Custom Alert Modal -->
+    <div id="alert-modal" class="modal">
+        <div class="modal-content">
+            <p id="alert-message" class="text-lg font-semibold mb-4"></p>
+            <button onclick="hideAlert()" class="px-4 py-2 bg-blue-600 text-white rounded-lg">OK</button>
+        </div>
+    </div>
+
+    <script>
+        // Game variables
+        let totalPlayers = 0;
+        let playerNames = [];
+        let playerScores = {};
+        let roundNumber = 0;
+        let lastAskerIndex = -1;
+        const WINNING_SCORE = 5;
+
+        // Original decks
+        const originalPrompts = [
+            "What if you knew the precise date of your death?", "What if you were capable of communicating with animals?",
+            "What if the world ended tomorrow?", "What if you discovered your partner is a secret agent?",
+            "What if you saw a ghost?", "What if spiders had wings?",
+            "What if you understood every single language on the planet?", "What if you were a fairytale character?",
+            "What if you had one extra life, like a cat?", "What if you were abducted?",
+            "What if your partner were your boss?", "What if ants became as big as a shoe?",
+            "What if you met your favorite celebrity?", "What if you were the king of the world?",
+            "What if you had an evil twin?"
+        ];
+
+        const originalTopics = [
+            "It involves food", "There are dinosaurs (explain)", "Your mom is there all the time",
+            "You are a dog", "There is no sunlight (explain)", "A wolf is chasing you",
+            "You are the size of an ant", "You have diarrhea", "You are very old",
+            "It involves all your family members", "There is no electricity", "You are a cat",
+            "It involves zombies", "It is a post apocalyptic world", "There is only insects as food",
+            "It involves disney characters", "You are on a deserted island", "You are lost in the woods",
+            "You are a fugitive", "A lion is your best friend", "It involves two monkeys",
+            "It is the middle ages", "You are Leonardo DiCaprio", "You are a centaur",
+            "There are super villains (explain)", "You are a mermaid", "You lose your memory every night",
+            "It rains when you talk", "You are french", "You are the president",
+            "There are no cell phones", "You are a fish", "It involves pop stars",
+            "You are an anime character", "A snail is following you all the time", "You are a ghost",
+            "It involves a nuclear war", "You are CHAT GPT", "You are a gladiator",
+            "You have no feelings"
+        ];
+        
+        // Inline SVG icons for each prompt
+        const promptImages = {
+            "What if you knew the precise date of your death?": `<svg xmlns="http://www.w3.org/2000/svg" class="h-20 w-20 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>`,
+            "What if you were capable of communicating with animals?": `<svg xmlns="http://www.w3.org/2000/svg" class="h-20 w-20 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"></path><path d="M10 9a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"></path><path d="M14 9a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"></path><path d="M12 18s-2.5-2.5-5-2.5-5 2.5-5 2.5"></path><path d="M12 18s2.5-2.5 5-2.5 5 2.5 5 2.5"></path></svg>`,
+            "What if the world ended tomorrow?": `<svg xmlns="http://www.w3.org/2000/svg" class="h-20 w-20 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20"></path><path d="M22 12H2"></path><path d="M12 22s-2.5-2.5-5-2.5-5 2.5-5 2.5"></path><path d="M12 22s2.5-2.5 5-2.5 5 2.5 5 2.5"></path></svg>`,
+            "What if you discovered your partner is a secret agent?": `<svg xmlns="http://www.w3.org/2000/svg" class="h-20 w-20 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10z"></path><path d="M10 9l4 4"></path><path d="M14 9l-4 4"></path></svg>`,
+            "What if you saw a ghost?": `<svg xmlns="http://www.w3.org/2000/svg" class="h-20 w-20 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"></path><path d="M12 6v6l4 2"></path></svg>`,
+            "What if spiders had wings?": `<svg xmlns="http://www.w3.org/2000/svg" class="h-20 w-20 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"></path><path d="M8 8s-2 2-2 4 2 4 4 4"></path><path d="M16 8s2 2 2 4-2 4-4 4"></path><path d="M12 16v6"></path><path d="M12 22s-2-2-4-2-4 2-4 2"></path><path d="M12 22s2-2 4-2 4 2 4 2"></path></svg>`,
+            "What if you understood every single language on the planet?": `<svg xmlns="http://www.w3.org/2000/svg" class="h-20 w-20 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><line x1="10" y1="9" x2="8" y2="9"></line></svg>`,
+            "What if you were a fairytale character?": `<svg xmlns="http://www.w3.org/2000/svg" class="h-20 w-20 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>`,
+            "What if you had one extra life, like a cat?": `<svg xmlns="http://www.w3.org/2000/svg" class="h-20 w-20 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"></path><path d="M16 16s-2 2-4 2-4-2-4-2"></path><line x1="10" y1="10" x2="10" y2="10"></line><line x1="14" y1="10" x2="14" y2="10"></line></svg>`,
+            "What if you were abducted?": `<svg xmlns="http://www.w3.org/2000/svg" class="h-20 w-20 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20"></path><path d="M22 12H2"></path><path d="M12 22s-2.5-2.5-5-2.5-5 2.5-5 2.5"></path><path d="M12 22s2.5-2.5 5-2.5 5 2.5 5 2.5"></path></svg>`,
+            "What if your partner were your boss?": `<svg xmlns="http://www.w3.org/2000/svg" class="h-20 w-20 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle><path d="M20 10V8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v2"></path></svg>`,
+            "What if ants became as big as a shoe?": `<svg xmlns="http://www.w3.org/2000/svg" class="h-20 w-20 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10a8 8 0 1 1 16 0A8 8 0 0 1 2 10z"></path><path d="M22 22L16 16"></path></svg>`,
+            "What if you met your favorite celebrity?": `<svg xmlns="http://www.w3.org/2000/svg" class="h-20 w-20 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"></path><path d="M10 9s-2.5 2.5-5 2.5-5 2.5-5 2.5"></path><path d="M10 9s2.5 2.5 5 2.5 5-2.5 5-2.5"></path></svg>`,
+            "What if you were the king of the world?": `<svg xmlns="http://www.w3.org/2000/svg" class="h-20 w-20 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"></path><path d="M10 9a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"></path><path d="M14 9a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"></path><path d="M12 18s-2.5-2.5-5-2.5-5 2.5-5 2.5"></path><path d="M12 18s2.5-2.5 5-2.5 5 2.5 5 2.5"></path></svg>`,
+            "What if you had an evil twin?": `<svg xmlns="http://www.w3.org/2000/svg" class="h-20 w-20 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"></path><path d="M10 9a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"></path><path d="M14 9a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"></path><path d="M12 18s-2.5-2.5-5-2.5-5 2.5-5 2.5"></path><path d="M12 18s2.5-2.5 5-2.5 5 2.5 5 2.5"></path></svg>`
+        };
+        
+        let availablePrompts = [...originalPrompts];
+        
+        // Function to shuffle an array
+        const shuffleArray = array => {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        };
+
+        // Function to show a custom alert modal
+        const showAlert = (message) => {
+            document.getElementById('alert-message').textContent = message;
+            document.getElementById('alert-modal').style.display = 'flex';
+        };
+
+        // Function to hide the custom alert modal
+        const hideAlert = () => {
+            document.getElementById('alert-modal').style.display = 'none';
+        };
+
+        // Transition from welcome screen to player names screen
+        function setupPlayers() {
+            const playerCountInput = document.getElementById('player-count');
+            const num = parseInt(playerCountInput.value, 10);
+            
+            if (isNaN(num) || num < 2) {
+                showAlert("Please enter a number of players greater than or equal to 2.");
+                return;
+            }
+            
+            totalPlayers = num;
+            
+            document.getElementById('welcome-screen').classList.add('hidden');
+            document.getElementById('player-names-screen').classList.remove('hidden');
+
+            const namesContainer = document.getElementById('names-input-container');
+            namesContainer.innerHTML = '';
+            for (let i = 0; i < totalPlayers; i++) {
+                const inputDiv = document.createElement('div');
+                inputDiv.className = 'flex items-center space-x-2';
+                inputDiv.innerHTML = `
+                    <label for="player-name-${i}" class="text-lg text-gray-300">Player ${i + 1}:</label>
+                    <input type="text" id="player-name-${i}" placeholder="Name" class="flex-grow bg-gray-700 rounded-lg p-2 text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                `;
+                namesContainer.appendChild(inputDiv);
+            }
+        }
+
+        // Function to start the game after names are entered
+        function startGame() {
+            const names = [];
+            for (let i = 0; i < totalPlayers; i++) {
+                const nameInput = document.getElementById(`player-name-${i}`);
+                if (nameInput.value.trim() === '') {
+                    showAlert("Please enter a name for all players.");
+                    return;
+                }
+                names.push(nameInput.value.trim());
+            }
+            playerNames = names;
+            // Initialize scores
+            playerScores = {};
+            playerNames.forEach(name => playerScores[name] = 0);
+
+            document.getElementById('player-names-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+            
+            // Hide scores if there are only 2 players
+            if (totalPlayers === 2) {
+                document.getElementById('scores-container').classList.add('hidden');
+            } else {
+                document.getElementById('scores-container').classList.remove('hidden');
+            }
+            
+            // Shuffle prompts at the start of the game
+            shuffleArray(availablePrompts);
+            
+            updateScoresDisplay();
+            nextRound();
+        }
+
+        // Function to advance to the next round
+        function nextRound() {
+            roundNumber++;
+            document.getElementById('round-number').textContent = roundNumber;
+            
+            // Hide winner selection and show game controls
+            document.getElementById('winner-selection-container').classList.add('hidden');
+            document.getElementById('game-controls').classList.remove('hidden');
+
+            // Choose a new question-asker randomly
+            let currentAskerIndex;
+            do {
+                currentAskerIndex = Math.floor(Math.random() * totalPlayers);
+            } while (currentAskerIndex === lastAskerIndex && totalPlayers > 1);
+            lastAskerIndex = currentAskerIndex;
+
+            const askerName = playerNames[currentAskerIndex];
+            document.getElementById('asker-name').textContent = askerName;
+
+            // Check for prompt deck depletion
+            if (availablePrompts.length === 0) {
+                showAlert("All prompts have been used! The deck is being reset.");
+                availablePrompts = [...originalPrompts];
+                shuffleArray(availablePrompts);
+            }
+            
+            // Get and remove a prompt
+            const prompt = availablePrompts.pop();
+            document.getElementById('prompt-text').textContent = prompt;
+
+            // Set the SVG for the prompt card
+            const promptImageElement = document.getElementById('prompt-image');
+            const svgMarkup = promptImages[prompt] || "";
+            promptImageElement.innerHTML = svgMarkup;
+            
+            // Shuffle topics for this round
+            const topicsForThisRound = [...originalTopics];
+            shuffleArray(topicsForThisRound);
+            
+            // Display topic cards
+            const topicCardsContainer = document.getElementById('topic-cards-container');
+            topicCardsContainer.innerHTML = ''; // Clear previous cards
+            
+            // Distribute topics to all players except the current asker
+            const playersWithTopics = playerNames.filter((_, index) => index !== currentAskerIndex);
+            
+            if (playersWithTopics.length * 3 > originalTopics.length) {
+                console.warn("Warning: Not enough topics for all players to have 3 unique ones. Some topics may be repeated.");
+            }
+            
+            for (let i = 0; i < playersWithTopics.length; i++) {
+                const playerName = playersWithTopics[i];
+                const playerCard = document.createElement('div');
+                playerCard.className = 'p-6 rounded-2xl shadow-lg card bg-gray-700 text-left fade-in';
+                
+                let topicsHtml = `<p class="text-sm font-semibold text-gray-400 mb-2">Topics for <span class="font-bold text-white">${playerName}</span>:</p>`;
+                
+                // Draw 3 topics
+                for (let j = 0; j < 3; j++) {
+                    // Check if we have depleted the topics for this round, if so, we can re-use from the originalTopics
+                    if (topicsForThisRound.length === 0) {
+                        shuffleArray(topicsForThisRound);
+                        topicsForThisRound.push(...originalTopics);
+                        shuffleArray(topicsForThisRound);
+                    }
+                    const topic = topicsForThisRound.pop();
+                    topicsHtml += `<p class="text-md text-gray-200">- ${topic}</p>`;
+                }
+
+                playerCard.innerHTML = topicsHtml;
+                topicCardsContainer.appendChild(playerCard);
+            }
+        }
+        
+        // Handles what happens when the "End Round" button is clicked
+        function handleEndRound() {
+            if (totalPlayers === 2) {
+                // With 2 players, we just go to the next round, no winner selection
+                nextRound();
+            } else {
+                // With more than 2 players, we show the winner selection UI
+                showWinnerSelection();
+            }
+        }
+
+        // Show the winner selection UI (only for > 2 players)
+        function showWinnerSelection() {
+            document.getElementById('game-controls').classList.add('hidden');
+            const winnerSelect = document.getElementById('winner-select');
+            winnerSelect.innerHTML = '';
+            
+            // Add all players to the dropdown except the asker
+            const playersForSelection = playerNames.filter((_, index) => index !== lastAskerIndex);
+            playersForSelection.forEach(name => {
+                const option = document.createElement('option');
+                option.value = name;
+                option.textContent = name;
+                winnerSelect.appendChild(option);
+            });
+            document.getElementById('winner-selection-container').classList.remove('hidden');
+        }
+
+        // Confirm the selected winner and update scores
+        function confirmWinner() {
+            const winnerSelect = document.getElementById('winner-select');
+            const winner = winnerSelect.value;
+            if (!winner) {
+                showAlert("Please select a winner.");
+                return;
+            }
+            
+            playerScores[winner]++;
+            updateScoresDisplay();
+
+            if (playerScores[winner] >= WINNING_SCORE) {
+                endGameByScore(winner);
+            } else {
+                nextRound();
+            }
+        }
+
+        // Update the display of player scores
+        function updateScoresDisplay() {
+            if (totalPlayers <= 2) {
+                // Don't update scores for 2-player games
+                return;
+            }
+            const scoresList = document.getElementById('scores-list');
+            scoresList.innerHTML = '';
+            playerNames.forEach(name => {
+                const scoreItem = document.createElement('div');
+                scoreItem.className = 'bg-gray-700 p-4 rounded-xl shadow-lg';
+                scoreItem.innerHTML = `<p class="text-lg font-bold">${name}: <span class="text-yellow-300">${playerScores[name]}</span></p>`;
+                scoresList.appendChild(scoreItem);
+            });
+        }
+
+        // Function to end the game by reaching the winning score
+        function endGameByScore(winner) {
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('end-screen').classList.remove('hidden');
+            
+            document.getElementById('end-title').textContent = "Congratulations!";
+            document.getElementById('end-title').classList.add('bounce-animation');
+            document.getElementById('end-message').textContent = `Congratulations, ${winner}! You won the game with ${playerScores[winner]} rounds won.`;
+        }
+
+        // Function to end the game manually, declaring the winner based on score
+        function endGame() {
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('end-screen').classList.remove('hidden');
+            document.getElementById('end-title').classList.remove('bounce-animation');
+
+            if (totalPlayers === 2) {
+                document.getElementById('end-title').textContent = "Bye.";
+                document.getElementById('end-message').textContent = "Thanks for playing! We hope to see you again.";
+                return;
+            }
+
+            const scores = Object.values(playerScores);
+            const maxScore = scores.length > 0 ? Math.max(...scores) : 0;
+            
+            if (maxScore === 0) {
+                document.getElementById('end-title').textContent = "Bye.";
+                document.getElementById('end-message').textContent = "Thanks for playing! We hope to see you again.";
+                return;
+            }
+            
+            // Original logic for games with more than two players AND a winner
+            const winners = playerNames.filter(name => playerScores[name] === maxScore);
+            
+            document.getElementById('end-title').textContent = "Congratulations!";
+            document.getElementById('end-title').classList.add('bounce-animation');
+            
+            if (winners.length === 1) {
+                document.getElementById('end-message').textContent = `Congratulations, ${winners[0]}! You won the game with ${maxScore} rounds won.`;
+            } else {
+                const winnerList = winners.join(' and ');
+                document.getElementById('end-message').textContent = `It's a tie! Congratulations to the winners: ${winnerList} with ${maxScore} rounds won.`;
+            }
+        }
+
+    </script>
+</body>
+</html>
